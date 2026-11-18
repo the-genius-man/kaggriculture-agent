@@ -7,6 +7,25 @@ promotion gates.
 **Read `CLAUDE.md` first** — it holds the hard constraints (pinned deps, promotion
 gates, submission limits) and the honesty rules this project runs on.
 
+## How an agent earns deployment
+
+```mermaid
+flowchart LR
+    P[policy/policy_template.py<br/>parameterised policy] --> O[Optuna TPE search<br/>league/league.py]
+    O --> L[Self-play league<br/>fresh seeds, both seats]
+    L --> G{Promotion gates<br/>V9 >= 80%, champion >= 60%,<br/>every opponent >= 55%}
+    G -- fail --> O
+    G -- pass --> C[Champion exported<br/>main.py + checkpoint]
+    C --> PR[Candidate PR<br/>train.yml / search.yml]
+    PR -- submit-to-kaggle label,<br/>quota check --> K[Kaggle submission<br/>tools/submit_guarded.py]
+    K --> F[pull-feedback.yml<br/>leaderboard, episodes, replays]
+    F --> R[analysis/ reports]
+    R --> P
+```
+
+Two human actions sit in that loop: merging a candidate PR, and adding the
+`submit-to-kaggle` label. Nothing in CI merges its own code or labels its own PR.
+
 ## Layout
 
 - `agents/` — reference and fallback agents. `main_v12.py` is the confirmed champion.
